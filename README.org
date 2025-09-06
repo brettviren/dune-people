@@ -1,0 +1,59 @@
+#+title: dune-people
+
+Command-line query of local cache of DUNE CollabDB.
+
+* What?
+
+Does the slow CollabDB with its crappy UI get you down?  Hate the web but love the command line?  Comfortable bucking norms?  Do you use the "standard unix password manager"?  You are in the right place, my friend.  For a low low price of your ever dwindling time, you too can use ~dune-people~ to look up super secret information about your collaborators such as their names and email addresses.
+
+
+* Install
+
+#+begin_example
+$ uv tool install git+https://github.com/brettviren/dune-people
+#+end_example
+
+* Authenticate
+
+#+begin_example
+$ dune-people cookie --username [user] --password [passwd] --cookies [file]
+#+end_example
+Caveats:
+- If you use ~pass~ you can replace ~--password~ with ~-passname~ and a more secure lookup will be done.
+- FNAL seems to love to change URLs on us.  Use ~--login-url~ to workaround these user-hostile actions.
+- Site authentication here is weird, for reasons I do not understand, sometimes I must log in via web browser for the cookie command to work.
+- Given ~-L debug~ as option to ~dune-people~ to see some logging if things don't seem to work.
+- See ~--help~ for other options
+
+* Caching
+
+The main point of ~dune-people~ is to workaround the abysmally slow interface of this crappy web app with a local cache.  Periodically you will need to update
+#+begin_example
+$ dune-people slurp [same options as cookie]
+#+end_example
+This should take a few seconds
+
+* Queries
+
+#+begin_example
+$ dune-people query key=val [...]
+#+end_example
+
+Keys are verbatim from the slurped content and are short abbreviations.  Most likely ones to be useful:
+
+- fn :: first name
+
+- ln :: last name
+
+- em :: email address
+
+- pi :: institution
+
+- cr :: record creation date(?)
+
+Multiple ~key=val~ pairs are OR'ed.
+
+The ~val~ is matched either exactly or as a regex.  Case is ignored.
+
+The result is printed as human-readable JSON to stdout.
+
