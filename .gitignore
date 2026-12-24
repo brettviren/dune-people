@@ -10,3 +10,4 @@ wheels/
 .venv
 *~
 py.typed
+uv.lock
