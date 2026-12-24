@@ -4,14 +4,17 @@ Each is the ``shell_complete`` of a parameter in dune_people.__main__.  They run
 while a command line is being typed, so whatever goes wrong they say nothing.
 """
 
+import json
 import os
 import re
+import tempfile
 from functools import wraps
 from pathlib import Path
 
 from click.shell_completion import CompletionItem
 
 MAX_ITEMS = 200
+CACHE_VERSION = 1               # raise it if what is cached changes
 
 # Keys that a record may have, some with a known meaning.
 KEYS = dict.fromkeys("at cr crby em fn iid ln mn mt num oi oic pi pic po uid un".split())
@@ -70,25 +73,51 @@ def complete_pass(ctx, param, incomplete):
     return found
 
 
-@completer
-def complete_query(ctx, param, incomplete):
-    """The key of a key=val query, and then the values that it has in the cache."""
-    given = ctx.params.get(param.name) or ()
-    key, eq, start = incomplete.partition("=")
-    before = key + eq
-    if not eq:                  # bash makes three words of key=val
-        before, start = "", incomplete
-        if given and given[-1] in KEYS:
-            key = given[-1]
-        elif len(given) > 1 and given[-1] == "=":
-            key = given[-2]
-        else:
-            return [CompletionItem(k + "=", help=h) for k, h in KEYS.items()
-                    if k.startswith(incomplete)]
+def cache_file():
+    """Where the values found in the HTML are kept, as parsing it is slow."""
+    top = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    return Path(top) / "dune-people" / "completions.json"
+
+
+def known_values(html):
+    """The values of each key, as {key: [value, ...]}, from the cache if HTML is unchanged since."""
+    path = Path(html).resolve()
+    stat = path.stat()
+    stamp = [CACHE_VERSION, str(path), stat.st_mtime_ns, stat.st_size]
+    cache = cache_file()
+    try:
+        old = json.loads(cache.read_text())
+        if old["stamp"] == stamp:
+            return old["values"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
 
     from dune_people.__main__ import parse_colldb_html
-    # A value is matched as a regex, so "." can stand for what a shell may mangle.
-    values = {re.sub(r"[^\w@-]", ".", rec[key])
-              for rec in parse_colldb_html(ctx.params["html"]) if key in rec}
-    return [CompletionItem(before + v) for v in sorted(values)
-            if v.lower().startswith(start.lower()) and before + v not in given]
+    found = {}
+    for rec in parse_colldb_html(path):
+        for key, value in rec.items():
+            # A value is matched as a regex, so "." can stand for what a shell may mangle.
+            found.setdefault(key, set()).add(re.sub(r"[^\w@-]", ".", value))
+    values = {key: sorted(vals) for key, vals in found.items()}
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        # mkstemp makes it readable only by me; renaming it, never half written.
+        fd, tmp = tempfile.mkstemp(dir=cache.parent)
+        with os.fdopen(fd, "w") as fp:
+            json.dump({"stamp": stamp, "values": values}, fp)
+        os.replace(tmp, cache)
+    except OSError:             # just slow again next time
+        pass
+    return values
+
+
+@completer
+def complete_query(ctx, param, incomplete):
+    """The key of a key=val query, and then the values that it has in the HTML."""
+    given = ctx.params.get(param.name) or ()
+    key, eq, start = incomplete.partition("=")
+    if not eq:
+        return [CompletionItem(k + "=", help=h) for k, h in KEYS.items()
+                if k.startswith(incomplete)]
+    return [CompletionItem(key + eq + v) for v in known_values(ctx.params["html"]).get(key, [])
+            if v.lower().startswith(start.lower()) and key + eq + v not in given]

@@ -11,12 +11,9 @@ import os
 import re
 import json
 import click
-import requests
 import functools
 import logging
-import lxml.html
 from pathlib import Path
-from http.cookiejar import LWPCookieJar as CookieJar
 
 import sys
 import click
@@ -149,6 +146,8 @@ def get_cookie_jar(path=default_cookie_file):
     '''
     Get a cookie jar
     '''
+    from http.cookiejar import LWPCookieJar as CookieJar  # slow to import, as TAB would each time
+
     path = Path(path)
     if not path.parent.exists():
         path.parent.mkdir(parents=True)
@@ -195,6 +194,8 @@ def webauth(username="bv", passname="gov/fnal/services"):
         @functools.wraps(func)
         def wrapper(username, password, passname, cookies, login, login_url,
                     *args, **kwds):
+            import requests     # slow
+
             if not password:
                 password = get_pass(passname)
             s = requests.Session()
@@ -250,6 +251,8 @@ def parse_colldb_html(path = default_html_cache):
     '''
     Return POD representation of CollDb HTML
     '''
+    import lxml.html            # slow
+
     path = Path(path)
     dom = lxml.html.document_fromstring(path.read_text())
 
