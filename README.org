@@ -57,3 +57,15 @@ The ~val~ is matched either exactly or as a regex.  Case is ignored.
 
 The result is printed as human-readable JSON to stdout.
 
+* Shell completion
+
+#+begin_example
+dune-people completions                  # print code for the current shell
+dune-people completions -s fish          # ... for a given shell (bash, zsh, fish)
+dune-people completions -i               # install it where the shell finds it
+dune-people completions -s zsh -o ~/.zfunc/_dune-people
+#+end_example
+
+~-i~ knows the per-user location for bash (needs the bash-completion package)
+and fish.  For zsh, put ~fpath+=~/.zfunc~ before ~compinit~ in ~~/.zshrc~.  An
+existing file is only overwritten with ~-f~.

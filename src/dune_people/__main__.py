@@ -25,6 +25,8 @@ from subprocess import check_output
 import logging
 from pathlib import Path
 
+from dune_people.completions import add_completions
+
 default_datadir = Path(os.environ["HOME"]) / "sync/work/dune/colldb"
 default_html_cache = default_datadir / "colldb.html"
 default_cookie_file = default_datadir / "dune.cookies"
@@ -80,6 +82,8 @@ def context(group_name, log_name=None):
             '''
             My Python Code command
             '''
+            if ctx.invoked_subcommand == "completions":
+                return          # needs no logging, so open no log files
             nonlocal log_name
             if not log_name:
                 log_name = group_name
@@ -113,6 +117,9 @@ def cli(ctx):
     '''
     #print(cli.obj)
     pass
+
+
+add_completions(cli, "dune-people")
 
 
 @cli.command("pass")
