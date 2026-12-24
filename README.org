@@ -69,3 +69,8 @@ dune-people completions -s zsh -o ~/.zfunc/_dune-people
 ~-i~ knows the per-user location for bash (needs the bash-completion package)
 and fish.  For zsh, put ~fpath+=~/.zfunc~ before ~compinit~ in ~~/.zshrc~.  An
 existing file is only overwritten with ~-f~.
+
+Besides commands and options, this completes the keys of a ~query~ and, after the
+~=~, their values in the local cache.  As a value is matched as a regex, a ~.~ is
+given in place of any space or punctuation.  Names in ~pass~ complete from the
+file names in the password store.

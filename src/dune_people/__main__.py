@@ -25,6 +25,12 @@ from subprocess import check_output
 import logging
 from pathlib import Path
 
+from dune_people.completers import (
+    complete_log_level,
+    complete_log_output,
+    complete_pass,
+    complete_query,
+)
 from dune_people.completions import add_completions
 
 default_datadir = Path(os.environ["HOME"]) / "sync/work/dune/colldb"
@@ -73,8 +79,10 @@ def context(group_name, log_name=None):
 
         @click.group(group_name, **cmddef)
         @click.option("-l", "--log-output", multiple=True,
+                      shell_complete=complete_log_output,
                       help="log to a file [default:stderr]")
         @click.option("-L", "--log-level", default="info",
+                      shell_complete=complete_log_level,
                       help="set logging level [default:info]")
         @click.pass_context
         @functools.wraps(func)
@@ -123,7 +131,7 @@ add_completions(cli, "dune-people")
 
 
 @cli.command("pass")
-@click.argument("name")
+@click.argument("name", shell_complete=complete_pass)
 def zx2c4(name):
     '''
     Run pass.
@@ -175,9 +183,10 @@ def webauth(username="bv", passname="gov/fnal/services"):
                       help="FNAL services username used to get cookie")
         @click.option("--password", default=None, type=str,
                       help="FNAL services password used to get cookie")
-        @click.option("--passname", default=passname,
+        @click.option("--passname", default=passname, shell_complete=complete_pass,
                       help="Name in pass for FNAL services password")
         @click.option("--cookies", default=default_cookie_file,
+                      type=click.Path(path_type=str),
                       help="File to hold cookies")              
         @click.option("--login/--no-login", default=False,
                       help="The URL needing auth")
@@ -220,6 +229,7 @@ def cookie(session):
 @click.option("--url", default=default_colldb_url,
               help="DUNE CollDb URL")
 @click.option("--output", default=default_html_cache,
+              type=click.Path(path_type=str),
               help="Path for HTML file to write")
 def slurp(session, url, output):
     '''
@@ -295,8 +305,9 @@ def jdumps(o):
 
 @cli.command()
 @click.option("--html", default=default_html_cache,
+              type=click.Path(path_type=str),
               help="Path to downloaded CollDB HTML file")
-@click.argument("queries", nargs=-1)
+@click.argument("queries", nargs=-1, shell_complete=complete_query)
 def query(html, queries):
     '''
     Query the people database.
