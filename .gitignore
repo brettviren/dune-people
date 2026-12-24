@@ -11,3 +11,4 @@ wheels/
 *~
 py.typed
 uv.lock
+.python-version
